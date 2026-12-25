@@ -1,0 +1,12 @@
+{
+    "env": {
+        "ANTHROPIC_API_KEY": "sk-IwdEqIAWZvm3JUOJK5UWNSO2a4rs4TzGTm50zRlvGAI",
+        "ANTHROPIC_BASE_URL": "https://api.llmflux.dev",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    },
+    "permissions": {
+        "allow": [],
+        "deny": []
+    },
+    "apiKeyHelper": "echo 'sk-IwdEqIAWZvm3JUOJK5UWNSO2a4rs4TzGTm50zRlvGAI'"
+}
