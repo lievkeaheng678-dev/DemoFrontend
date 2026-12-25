@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { ArrowRightIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+
 import {
   Sheet,
   SheetContent,
@@ -19,7 +19,7 @@ export function CartDrawer() {
     items,
     itemCount,
     subtotal,
-    discountAmount,
+   
     total,
     isCartOpen,
     setIsCartOpen,
