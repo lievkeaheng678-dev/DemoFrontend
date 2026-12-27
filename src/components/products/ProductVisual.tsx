@@ -67,25 +67,24 @@ export function ProductVisual({
   const monogramFallback = (
     <div
       className={cn(
-        "flex h-full w-full flex-col items-center justify-center p-4 text-center transition-transform duration-500 ease-out group-hover:scale-105",
+        "bg-paper-grid relative flex h-full w-full flex-col items-center justify-center p-4 text-center transition-transform duration-500 ease-out group-hover:scale-105",
         isOutOfStock && "opacity-55"
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.55),transparent_60%)] dark:bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.08),transparent_60%)]" />
       <div
         className={cn(
-          "relative flex items-center justify-center rounded-2xl border border-foreground/10 bg-background/70 font-semibold tracking-tight text-foreground/80 shadow-xs backdrop-blur-xs",
-          size === "sm" && "size-10 rounded-xl text-xs",
+          "relative flex items-center justify-center rounded-xl border border-foreground/15 bg-card font-bold tracking-tight text-foreground shadow-[2px_2px_0px_0px_var(--foreground)]",
+          size === "sm" && "size-10 rounded-lg text-xs shadow-none",
           size === "md" && "size-16 text-xl",
-          size === "lg" && "size-28 rounded-3xl text-4xl"
+          size === "lg" && "size-28 rounded-2xl text-4xl shadow-[4px_4px_0px_0px_var(--foreground)]"
         )}
       >
         {getItemMonogram(item.ItemName)}
       </div>
-      {size === "lg" && (
-        <div className="relative mt-4 inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-xs">
-          <PackageIcon className="size-3.5" />
-          Item #{String(item.ItemId)}
+      {size !== "sm" && (
+        <div className="relative mt-3 inline-flex items-center gap-1.5 rounded-md border border-foreground/12 bg-card/90 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <PackageIcon className="size-3 text-primary" />
+          SKU #{String(item.ItemId)}
         </div>
       )}
     </div>

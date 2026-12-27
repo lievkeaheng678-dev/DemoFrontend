@@ -1,24 +1,23 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   ArrowRightIcon,
-  BadgePercentIcon,
+  ArrowUpRightIcon,
   BoxesIcon,
-  HeadphonesIcon,
+  CheckIcon,
   LayoutGridIcon,
+  MapPinIcon,
   RefreshCwIcon,
-  ShieldCheckIcon,
   ShoppingBagIcon,
-  SparklesIcon,
   TagIcon,
-  TruckIcon,
-  ZapIcon,
 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { ProductCard } from "@/components/products/ProductCard"
 import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton"
 import { ProductVisual } from "@/components/products/ProductVisual"
+import { StockBadge } from "@/components/products/StockBadge"
+import { useCart } from "@/hooks/useCart"
 import { useItems } from "@/hooks/useItem"
 import { getErrorMessage } from "@/services/lib/axios"
 import {
@@ -29,31 +28,35 @@ import {
   LOW_STOCK_THRESHOLD,
 } from "@/utils/format"
 
-const BENEFITS = [
+const USE_CASE_WORKFLOWS = [
   {
-    icon: TruckIcon,
-    title: "Fast Fulfillment",
-    description: "In-stock items ship promptly or are ready for instant pickup at our POS counter.",
+    step: "01",
+    label: "Walk-In & Reserve",
+    title: "Check shelf stock before you visit",
+    description:
+      "Every unit count comes straight from our counter database. Reserve items in your bag and pick up in Svay DangKum.",
   },
   {
-    icon: ShieldCheckIcon,
-    title: "Live Stock Accuracy",
-    description: "Every price and quantity is pulled directly from our connected inventory system.",
+    step: "02",
+    label: "Team & Bulk Counter",
+    title: "Stack items & apply order discounts",
+    description:
+      "Need multiple SKUs for a studio or event? Open the POS terminal to attach a customer record and apply fixed or % discounts.",
   },
   {
-    icon: BadgePercentIcon,
-    title: "Transparent Pricing",
-    description: "Clear unit prices with optional discounts applied directly inside checkout.",
-  },
-  {
-    icon: HeadphonesIcon,
-    title: "Dedicated Support",
-    description: "Direct assistance for bulk orders, delivery inquiries, and customer accounts.",
+    step: "03",
+    label: "Live Receipting",
+    title: "Instant order tracking & history",
+    description:
+      "Completed orders log immediately with itemized totals, timestamps, and status history in your account.",
   },
 ]
 
 export default function HomePage() {
   const itemsQuery = useItems("", 1, 24)
+  const { addItem, getItemQuantity } = useCart()
+  const [spotlightIndex, setSpotlightIndex] = useState(0)
+
   const serverItems = itemsQuery.data?.data
   const totalCount = itemsQuery.data?.pagination?.total ?? (serverItems?.length ?? 0)
 
@@ -62,21 +65,19 @@ export default function HomePage() {
     [serverItems]
   )
 
-  const featuredItems = useMemo(() => activeItems.slice(0, 4), [activeItems])
+  const inStockCount = useMemo(
+    () => activeItems.filter((item) => getItemStock(item) > 0).length,
+    [activeItems]
+  )
 
   const heroSpotlight = useMemo(() => {
     const inStock = activeItems.filter((item) => getItemStock(item) > 0)
     return (inStock.length > 0 ? inStock : activeItems).slice(0, 3)
   }, [activeItems])
 
-  const bestValueItems = useMemo(
-    () =>
-      [...activeItems]
-        .filter((item) => getItemStock(item) > 0)
-        .sort((a, b) => getItemStock(b) - getItemStock(a))
-        .slice(0, 4),
-    [activeItems]
-  )
+  const selectedSpotlight = heroSpotlight[spotlightIndex] ?? heroSpotlight[0]
+
+  const featuredItems = useMemo(() => activeItems.slice(0, 4), [activeItems])
 
   const newArrivals = useMemo(
     () =>
@@ -104,15 +105,15 @@ export default function HomePage() {
 
   const collections = useMemo(() => {
     if (dynamicCategories.length > 0) {
-      return dynamicCategories.slice(0, 4).map((cat) => ({
+      return dynamicCategories.slice(0, 4).map((cat, idx) => ({
+        index: String(idx + 1).padStart(2, "0"),
         title: cat.name,
-        subtitle: `${cat.count} ${cat.count === 1 ? "item" : "items"} available`,
+        subtitle: `${cat.count} ${cat.count === 1 ? "SKU" : "SKUs"} stocked`,
         to: `/shop?category=${encodeURIComponent(cat.name)}`,
         icon: LayoutGridIcon,
       }))
     }
 
-    const inStockCount = activeItems.filter((i) => getItemStock(i) > 0).length
     const lowStockCount = activeItems.filter((i) => {
       const q = getItemStock(i)
       return q > 0 && q <= LOW_STOCK_THRESHOLD
@@ -122,195 +123,263 @@ export default function HomePage() {
 
     return [
       {
-        title: "In Stock Ready",
-        subtitle: `${inStockCount} items ready to order`,
+        index: "01",
+        title: "Ready to Ship",
+        subtitle: `${inStockCount} items on shelf`,
         to: "/shop?filter=in-stock",
         icon: BoxesIcon,
       },
       {
-        title: "Value Picks",
-        subtitle: `${under50Count} items under $50`,
+        index: "02",
+        title: "Everyday Under $50",
+        subtitle: `${under50Count} accessible picks`,
         to: "/shop?filter=under-50",
         icon: TagIcon,
       },
       {
-        title: "Premium Selection",
-        subtitle: `${premiumCount} items $50 and above`,
+        index: "03",
+        title: "Studio & Reserve",
+        subtitle: `${premiumCount} items $50+`,
         to: "/shop?filter=premium",
-        icon: SparklesIcon,
+        icon: LayoutGridIcon,
       },
       {
-        title: "Limited Stock",
-        subtitle: `${lowStockCount} running low soon`,
+        index: "04",
+        title: "Last Few Units",
+        subtitle: `${lowStockCount} low-stock alerts`,
         to: "/shop?filter=low-stock",
-        icon: ZapIcon,
+        icon: BoxesIcon,
       },
     ]
-  }, [activeItems, dynamicCategories])
+  }, [activeItems, dynamicCategories, inStockCount])
+
+  const spotlightStock = selectedSpotlight ? getItemStock(selectedSpotlight) : 0
+  const spotlightInCart = selectedSpotlight ? getItemQuantity(selectedSpotlight.ItemId) : 0
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b bg-gradient-to-b from-muted/50 via-background to-background">
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[780px] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl dark:bg-primary/15" />
+      {/* Editorial Hero */}
+      <section className="bg-paper-grid relative border-b border-foreground/12">
+        <div className="mx-auto grid w-full max-w-[1360px] items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+          {/* Left: Clear visual hierarchy & standout Burnt Orange CTA */}
+          <div className="space-y-7 lg:col-span-6">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-foreground/15 bg-card px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-foreground uppercase">
+              <span className="size-2 rounded-full bg-primary" />
+              <span>KILN &amp; CO. · Live Shelf Inventory</span>
+            </div>
 
-        <div className="relative mx-auto grid w-full max-w-[1360px] items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          <div className="space-y-6 lg:col-span-6">
-            <Badge
-              variant="secondary"
-              className="gap-1.5 border border-primary/20 bg-primary/8 px-3 py-1 text-xs font-medium text-primary"
-            >
-              <SparklesIcon className="size-3.5" />
-              Live Inventory · {totalCount > 0 ? `${totalCount} Products Available` : "Direct Ordering"}
-            </Badge>
+            <div className="space-y-4">
+              <h1 className="text-4xl font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[3.5rem]">
+                Goods stocked live.{" "}
+                <span className="text-primary">Ready at the counter.</span>
+              </h1>
+              <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Browse real-time shelf quantities, inspect item specifications, and
+                order directly for walk-in pickup or counter dispatch.
+              </p>
+            </div>
 
-            <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Effortless shopping &amp; instant POS ordering.
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Browse live products with real-time stock visibility, inspect full item
-              details, and place orders seamlessly from one modern storefront.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" className="h-11 rounded-xl px-6 text-sm font-semibold" render={<Link to="/shop" />}>
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <Button
+                size="lg"
+                className="h-12 rounded-xl border border-foreground/20 px-7 text-sm font-bold tracking-wide shadow-[3px_3px_0px_0px_var(--foreground)] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_0px_var(--foreground)]"
+                render={<Link to="/shop" />}
+              >
                 <ShoppingBagIcon className="size-4" />
-                Shop Now
+                Shop the Catalog
+                <ArrowRightIcon className="size-4" />
               </Button>
               <Button
                 variant="outline"
                 size="lg"
-                className="h-11 rounded-xl px-6 text-sm font-semibold"
+                className="h-12 rounded-xl border-foreground/25 bg-card px-6 text-sm font-semibold text-foreground"
                 render={<Link to="/pos" />}
               >
-                Open POS Terminal
-                <ArrowRightIcon className="size-4" />
+                Open Counter POS
+                <ArrowUpRightIcon className="size-4" />
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:text-sm">
+            {/* Crisp counter ledger */}
+            <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-foreground/12 pt-6">
               <div>
-                <p className="text-lg font-bold tracking-tight tabular-nums text-foreground">
+                <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
+                  Catalog SKUs
+                </dt>
+                <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
                   {itemsQuery.isLoading ? "—" : totalCount}
-                </p>
-                <p>Live catalog items</p>
+                </dd>
               </div>
-              <div className="h-8 w-px bg-border" />
-              <div>
-                <p className="text-lg font-bold tracking-tight tabular-nums text-foreground">
-                  {itemsQuery.isLoading
-                    ? "—"
-                    : activeItems.filter((i) => getItemStock(i) > 0).length}
-                </p>
-                <p>Ready to ship</p>
+              <div className="border-l border-foreground/12 pl-4">
+                <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
+                  In Stock
+                </dt>
+                <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
+                  {itemsQuery.isLoading ? "—" : inStockCount}
+                </dd>
               </div>
-              <div className="h-8 w-px bg-border" />
-              <div>
-                <p className="text-lg font-bold tracking-tight text-foreground">Instant</p>
-                <p>Cart &amp; POS checkout</p>
+              <div className="border-l border-foreground/12 pl-4">
+                <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
+                  Dispatch
+                </dt>
+                <dd className="mt-1 text-2xl font-bold tracking-tight text-primary">
+                  Same-Day
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          {/* Hero Spotlight Panel */}
+          {/* Right: Real Product Use-Case Showcase (interactive live item specimen) */}
           <div className="lg:col-span-6">
-            <div className="rounded-3xl border bg-card/85 p-4 shadow-xl shadow-primary/5 backdrop-blur-sm sm:p-5">
-              <div className="mb-4 flex items-center justify-between px-1">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Live Highlights
-                  </p>
-                  <p className="text-sm font-semibold text-foreground">
-                    Popular items from inventory
-                  </p>
+            <div className="overflow-hidden rounded-2xl border border-foreground/15 bg-card shadow-[6px_6px_0px_0px_var(--foreground)]">
+              {/* Top specimen bar */}
+              <div className="flex items-center justify-between border-b border-foreground/12 bg-secondary/70 px-4 py-3 sm:px-5">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold tracking-[0.14em] text-foreground uppercase">
+                    On the Counter Now
+                  </span>
+                  {selectedSpotlight && (
+                    <span className="rounded bg-foreground px-1.5 py-0.5 font-mono text-[10px] font-semibold text-background">
+                      SKU #{String(selectedSpotlight.ItemId)}
+                    </span>
+                  )}
                 </div>
-                <Button variant="ghost" size="sm" className="rounded-lg" render={<Link to="/shop" />}>
-                  See all
+                <Link
+                  to="/shop"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  Full catalog
                   <ArrowRightIcon className="size-3.5" />
-                </Button>
+                </Link>
               </div>
 
               {itemsQuery.isLoading ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="h-56 animate-pulse rounded-2xl bg-muted sm:row-span-2" />
-                  <div className="h-[106px] animate-pulse rounded-2xl bg-muted" />
-                  <div className="h-[106px] animate-pulse rounded-2xl bg-muted" />
+                <div className="space-y-4 p-5">
+                  <div className="h-60 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-10 animate-pulse rounded-xl bg-muted" />
                 </div>
-              ) : heroSpotlight.length === 0 ? (
-                <div className="flex h-56 flex-col items-center justify-center rounded-2xl border border-dashed bg-muted/30 p-6 text-center">
+              ) : !selectedSpotlight ? (
+                <div className="flex h-72 flex-col items-center justify-center p-6 text-center">
                   <BoxesIcon className="mb-2 size-8 text-muted-foreground" />
-                  <p className="text-sm font-medium text-foreground">
-                    Catalog items will appear here
+                  <p className="text-sm font-semibold text-foreground">
+                    Live shelf items appear here
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 max-w-xs text-xs text-muted-foreground">
                     {itemsQuery.isError
                       ? getErrorMessage(itemsQuery.error, "Unable to reach inventory API.")
-                      : "No products are currently available."}
+                      : "Add items in the Admin Console to feature them on the counter."}
                   </p>
                 </div>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {heroSpotlight[0] && (
+                <div className="p-4 sm:p-5">
+                  <div className="grid gap-5 sm:grid-cols-12">
                     <Link
-                      to={`/products/${heroSpotlight[0].ItemId}`}
-                      className="group relative flex flex-col overflow-hidden rounded-2xl border bg-background transition-all hover:border-primary/40 hover:shadow-md sm:row-span-2"
+                      to={`/products/${selectedSpotlight.ItemId}`}
+                      className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-foreground/12 sm:col-span-6 sm:aspect-auto sm:min-h-56"
                     >
-                      <div className="aspect-[4/3] w-full flex-1 overflow-hidden border-b">
-                        <ProductVisual
-                          item={heroSpotlight[0]}
-                          className="h-full min-h-40 w-full"
-                        />
-                      </div>
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-primary">
-                          Featured Pick
-                        </p>
-                        <h3 className="mt-0.5 truncate text-base font-semibold text-foreground">
-                          {heroSpotlight[0].ItemName}
-                        </h3>
-                        <div className="mt-2 flex items-center justify-between">
-                          <span className="text-lg font-bold tabular-nums">
-                            {formatCurrency(getItemPrice(heroSpotlight[0]))}
-                          </span>
-                          <span className="text-xs text-muted-foreground tabular-nums">
-                            {getItemStock(heroSpotlight[0])} in stock
-                          </span>
-                        </div>
-                      </div>
+                      <ProductVisual
+                        item={selectedSpotlight}
+                        className="h-full w-full"
+                      />
                     </Link>
-                  )}
 
-                  {heroSpotlight.slice(1, 3).map((item) => (
-                    <Link
-                      key={String(item.ItemId)}
-                      to={`/products/${item.ItemId}`}
-                      className="group flex items-center gap-3.5 rounded-2xl border bg-background p-3 transition-all hover:border-primary/40 hover:shadow-md"
-                    >
-                      <div className="size-20 shrink-0 overflow-hidden rounded-xl border">
-                        <ProductVisual
-                          item={item}
-                          size="sm"
-                          showStockOverlay={false}
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-semibold text-foreground">
-                          {item.ItemName}
-                        </h3>
-                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                          {item.Description || "Available now"}
-                        </p>
-                        <div className="mt-2 flex items-center justify-between">
-                          <span className="text-sm font-bold tabular-nums">
-                            {formatCurrency(getItemPrice(item))}
+                    <div className="flex flex-col justify-between gap-4 sm:col-span-6">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                            {getItemCategory(selectedSpotlight) || "Counter Pick"}
                           </span>
-                          <ArrowRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          <StockBadge quantity={spotlightStock} />
+                        </div>
+
+                        <Link
+                          to={`/products/${selectedSpotlight.ItemId}`}
+                          className="block text-xl font-bold leading-snug tracking-tight text-foreground transition-colors hover:text-primary"
+                        >
+                          {selectedSpotlight.ItemName}
+                        </Link>
+
+                        <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                          {selectedSpotlight.Description ||
+                            "In-stock counter item ready for immediate bag reservation or POS checkout."}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 border-t border-foreground/10 pt-3">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Unit Price
+                          </span>
+                          <span className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+                            {formatCurrency(getItemPrice(selectedSpotlight))}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-[1fr_auto] gap-2">
+                          <Button
+                            className="h-10 rounded-lg font-semibold"
+                            disabled={spotlightStock <= 0 || spotlightInCart >= spotlightStock}
+                            onClick={() =>
+                              addItem(selectedSpotlight, 1, { openDrawer: true })
+                            }
+                          >
+                            {spotlightInCart > 0 ? (
+                              <>
+                                <CheckIcon className="size-4" />
+                                In Bag ({spotlightInCart})
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingBagIcon className="size-4" />
+                                Add to Bag
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="h-10 rounded-lg px-3 text-xs font-semibold"
+                            render={<Link to={`/products/${selectedSpotlight.ItemId}`} />}
+                          >
+                            Specs
+                          </Button>
                         </div>
                       </div>
-                    </Link>
-                  ))}
+                    </div>
+                  </div>
+
+                  {/* Interactive switcher for top 3 live items */}
+                  {heroSpotlight.length > 1 && (
+                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-foreground/10 pt-4">
+                      {heroSpotlight.map((item, idx) => {
+                        const isSelected = idx === spotlightIndex
+                        return (
+                          <button
+                            key={String(item.ItemId)}
+                            type="button"
+                            onClick={() => setSpotlightIndex(idx)}
+                            className={cn(
+                              "flex flex-col rounded-lg border px-3 py-2 text-left transition-all",
+                              isSelected
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-foreground/12 bg-background/70 text-foreground hover:border-primary/60"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "font-mono text-[10px] font-semibold uppercase",
+                                isSelected ? "text-primary" : "text-muted-foreground"
+                              )}
+                            >
+                              0{idx + 1} · {formatCurrency(getItemPrice(item))}
+                            </span>
+                            <span className="mt-0.5 truncate text-xs font-semibold">
+                              {item.ItemName}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -318,65 +387,73 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Categories / Collections */}
+      {/* Curated Collections */}
       <section
         id="categories"
         className="mx-auto w-full max-w-[1360px] scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8"
       >
-        <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="mb-8 flex flex-col justify-between gap-3 border-b border-foreground/12 pb-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Browse Collections
+            <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+              Shelf Index
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              {dynamicCategories.length > 0 ? "Shop by Category" : "Curated Collections"}
+              {dynamicCategories.length > 0 ? "Shop by Category" : "Browse by Availability"}
             </h2>
           </div>
-          <Button variant="ghost" className="self-start rounded-xl sm:self-auto" render={<Link to="/shop" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start rounded-lg sm:self-auto"
+            render={<Link to="/shop" />}
+          >
             View full catalog
             <ArrowRightIcon className="size-4" />
           </Button>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {collections.map((col) => {
-            const Icon = col.icon
-            return (
-              <Link
-                key={col.title}
-                to={col.to}
-                className="group flex items-center gap-4 rounded-2xl border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-              >
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                  <Icon className="size-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-semibold text-foreground">
-                    {col.title}
-                  </h3>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {col.subtitle}
-                  </p>
-                </div>
-                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </Link>
-            )
-          })}
+          {collections.map((col) => (
+            <Link
+              key={col.title}
+              to={col.to}
+              className="group flex flex-col justify-between gap-5 rounded-xl border border-foreground/15 bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-foreground hover:shadow-[4px_4px_0px_0px_var(--foreground)]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold text-primary">
+                  {col.index}
+                </span>
+                <ArrowUpRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+              </div>
+              <div>
+                <h3 className="truncate text-base font-bold tracking-tight text-foreground">
+                  {col.title}
+                </h3>
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                  {col.subtitle}
+                </p>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
       {/* Featured Products */}
-      <section className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <section className="mx-auto w-full max-w-[1360px] px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="mb-8 flex flex-col justify-between gap-3 border-b border-foreground/12 pb-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Store Picks
+            <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+              Counter Picks
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              Featured Products
+              Featured Goods
             </h2>
           </div>
-          <Button variant="outline" size="sm" className="self-start rounded-xl sm:self-auto" render={<Link to="/shop" />}>
+          <Button
+            size="sm"
+            className="self-start rounded-lg font-semibold sm:self-auto"
+            render={<Link to="/shop" />}
+          >
             Explore all items
             <ArrowRightIcon className="size-4" />
           </Button>
@@ -385,7 +462,7 @@ export default function HomePage() {
         {itemsQuery.isLoading ? (
           <ProductCardSkeleton count={4} />
         ) : itemsQuery.isError ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-12 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-foreground/15 bg-card px-6 py-12 text-center">
             <p className="text-sm font-medium text-destructive">
               {getErrorMessage(itemsQuery.error, "Failed to load products from the backend.")}
             </p>
@@ -395,9 +472,9 @@ export default function HomePage() {
             </Button>
           </div>
         ) : featuredItems.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-muted/20 px-6 py-12 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-foreground/20 bg-muted/30 px-6 py-12 text-center">
             <BoxesIcon className="size-8 text-muted-foreground" />
-            <p className="text-sm font-medium">No products available yet</p>
+            <p className="text-sm font-semibold">No products available yet</p>
             <p className="text-xs text-muted-foreground">
               Add items in the Admin Console to display them here automatically.
             </p>
@@ -405,88 +482,85 @@ export default function HomePage() {
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {featuredItems.map((item) => (
-              <ProductCard key={String(item.ItemId)} item={item} badgeLabel="Featured" />
+              <ProductCard key={String(item.ItemId)} item={item} badgeLabel="Pick" />
             ))}
           </div>
         )}
       </section>
 
-      {/* Special Promotion Banner */}
-      <section className="mx-auto w-full max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-lg sm:px-10 md:py-14 lg:px-14">
-          <div className="pointer-events-none absolute -right-20 -bottom-20 size-80 rounded-full bg-primary-foreground/10 blur-2xl" />
-          <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-2xl space-y-3">
-              <Badge className="bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/20">
-                <BadgePercentIcon className="size-3.5" />
-                Flexible Checkout Discounts
-              </Badge>
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
-                Ordering for a team, retail counter, or bulk purchase?
-              </h2>
-              <p className="text-sm leading-relaxed text-primary-foreground/80 sm:text-base">
-                Switch to our dedicated POS interface to rapidly add multiple products,
-                apply percentage or fixed discounts, select customer records, and generate
-                an order receipt in seconds.
+      {/* Ink Black Contrast Band — Real Product & Counter Use Cases */}
+      <section className="border-y border-foreground/15 bg-foreground text-background">
+        <div className="mx-auto w-full max-w-[1360px] px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-10 flex flex-col justify-between gap-6 border-b border-background/15 pb-8 lg:flex-row lg:items-end">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+                How Customers Order
               </p>
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Built for both single pickups and bulk counter runs.
+              </h2>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-3">
-              <Button
-                size="lg"
-                variant="secondary"
-                className="h-11 rounded-xl px-6 font-semibold"
-                render={<Link to="/pos" />}
+            <Button
+              size="lg"
+              className="h-12 shrink-0 self-start rounded-xl px-7 font-bold lg:self-auto"
+              render={<Link to="/pos" />}
+            >
+              Launch Counter POS
+              <ArrowRightIcon className="size-4" />
+            </Button>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {USE_CASE_WORKFLOWS.map((wf) => (
+              <div
+                key={wf.step}
+                className="flex flex-col justify-between gap-4 rounded-xl border border-background/15 bg-background/5 p-6"
               >
-                Launch POS Order
-                <ArrowRightIcon className="size-4" />
-              </Button>
-            </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-primary">
+                    {wf.step}
+                  </span>
+                  <span className="text-[11px] font-medium tracking-[0.1em] text-background/60 uppercase">
+                    {wf.label}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-lg font-bold tracking-tight text-background">
+                    {wf.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-background/70">
+                    {wf.description}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Best-Selling / Top Stocked */}
-      {bestValueItems.length > 0 && (
-        <section className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Most Available
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                Best-Selling &amp; Ready Stock
-              </h2>
-            </div>
-            <Button variant="ghost" className="self-start rounded-xl sm:self-auto" render={<Link to="/shop?sort=stock-desc" />}>
-              View more
-              <ArrowRightIcon className="size-4" />
-            </Button>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {bestValueItems.map((item) => (
-              <ProductCard key={String(item.ItemId)} item={item} />
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* New Arrivals */}
       {newArrivals.length > 0 && (
-        <section className="mx-auto w-full max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <section className="mx-auto w-full max-w-[1360px] px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-8 flex flex-col justify-between gap-3 border-b border-foreground/12 pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Recently Added
+              <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+                Latest Restock
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
                 New Arrivals
               </h2>
             </div>
-            <Button variant="ghost" className="self-start rounded-xl sm:self-auto" render={<Link to="/shop" />}>
-              Browse catalog
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start rounded-lg sm:self-auto"
+              render={<Link to="/shop" />}
+            >
+              Browse full shelf
               <ArrowRightIcon className="size-4" />
             </Button>
           </div>
+
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {newArrivals.map((item) => (
               <ProductCard key={String(item.ItemId)} item={item} badgeLabel="New" />
@@ -495,45 +569,50 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Customer Benefits / About */}
+      {/* Storefront Notes / About */}
       <section
         id="about"
-        className="mt-6 scroll-mt-20 border-t bg-muted/30"
+        className="scroll-mt-20 border-t border-foreground/12 bg-secondary/50"
       >
-        <div className="mx-auto w-full max-w-[1360px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-10 max-w-2xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Why Shop With Us
+        <div className="mx-auto grid w-full max-w-[1360px] gap-8 px-4 py-14 sm:px-6 md:grid-cols-3 lg:px-8">
+          <div className="space-y-2 border-l-2 border-primary pl-4">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+              Pickup Counter
             </p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              Built for fast, reliable customer ordering
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-              Seamless connection between live warehouse inventory, online browsing, and
-              in-store point-of-sale checkout.
+            <h3 className="text-base font-bold text-foreground">
+              Svay DangKum, Siem Reap
+            </h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Walk in to inspect items in person or reserve online and collect directly from our counter.
+            </p>
+            <p className="inline-flex items-center gap-1.5 pt-1 text-xs font-medium text-foreground">
+              <MapPinIcon className="size-3.5 text-primary" />
+              Open Daily · Direct Counter Service
             </p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {BENEFITS.map((benefit) => {
-              const Icon = benefit.icon
-              return (
-                <div
-                  key={benefit.title}
-                  className="rounded-2xl border bg-card p-6 transition-colors hover:border-primary/30"
-                >
-                  <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="size-5" />
-                  </div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    {benefit.description}
-                  </p>
-                </div>
-              )
-            })}
+          <div className="space-y-2 border-l-2 border-foreground/25 pl-4">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+              Live Stock Guarantee
+            </p>
+            <h3 className="text-base font-bold text-foreground">
+              No Phantom Inventory
+            </h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Every price, SKU, and unit count is read live from our connected PostgreSQL catalog.
+            </p>
+          </div>
+
+          <div className="space-y-2 border-l-2 border-foreground/25 pl-4">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+              Orders &amp; Accounts
+            </p>
+            <h3 className="text-base font-bold text-foreground">
+              Track Every Receipt
+            </h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Review past orders, itemized totals, and fulfillment status anytime in Order History.
+            </p>
           </div>
         </div>
       </section>

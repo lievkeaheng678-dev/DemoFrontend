@@ -9,7 +9,6 @@ import {
   PackageIcon,
   ReceiptTextIcon,
   ShoppingBagIcon,
-  StoreIcon,
   SunIcon,
   UserIcon,
 } from "lucide-react"
@@ -33,6 +32,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { BrandMark } from "@/components/brand/BrandMark"
 import { useTheme } from "@/components/theme-provider"
 import { useCart } from "@/hooks/useCart"
 import { getInitials } from "@/utils/format"
@@ -65,19 +65,30 @@ export function StoreNavbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-foreground/12 bg-background/92 backdrop-blur-md">
+      {/* Editorial store strip */}
+      <div className="border-b border-foreground/10 bg-foreground text-background">
+        <div className="mx-auto flex h-7 w-full max-w-[1360px] items-center justify-between px-4 text-[10px] font-medium tracking-[0.14em] uppercase sm:px-6 lg:px-8">
+          <span className="flex items-center gap-2">
+            <span className="inline-block size-1.5 rounded-full bg-primary" />
+            Live Counter Stock &amp; Direct Dispatch
+          </span>
+          <span className="hidden text-background/75 sm:inline">
+            Svay DangKum · Siem Reap
+          </span>
+        </div>
+      </div>
+
       <div className="mx-auto flex h-16 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-            <StoreIcon className="size-4.5" />
-          </div>
+        <Link to="/" className="group flex shrink-0 items-center gap-3">
+          <BrandMark className="transition-transform duration-200 group-hover:scale-[1.03]" />
           <div className="flex flex-col">
-            <span className="text-sm font-bold leading-none tracking-tight text-foreground sm:text-base">
-              Testing E-Commerce
+            <span className="text-base font-bold leading-none tracking-[0.06em] text-foreground uppercase">
+              KILN &amp; CO.
             </span>
-            <span className="mt-0.5 hidden text-[11px] font-medium text-muted-foreground sm:block">
-              E-Commerce Demo For Testing
+            <span className="mt-1 hidden text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase sm:block">
+              Goods &amp; Counter POS
             </span>
           </div>
         </Link>
@@ -90,7 +101,7 @@ export function StoreNavbar() {
                 <a
                   key={item.label}
                   href={item.to}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
                 >
                   {item.label}
                 </a>
@@ -103,9 +114,9 @@ export function StoreNavbar() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
+                    "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/70 hover:text-foreground",
                     isActive
-                      ? "bg-muted/80 text-foreground"
+                      ? "font-semibold text-foreground after:absolute after:right-3 after:bottom-1 after:left-3 after:h-0.5 after:rounded-full after:bg-primary"
                       : "text-muted-foreground"
                   )
                 }
@@ -117,11 +128,11 @@ export function StoreNavbar() {
         </nav>
 
         {/* Right actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-xl"
+            className="rounded-lg text-muted-foreground hover:text-foreground"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
@@ -134,20 +145,19 @@ export function StoreNavbar() {
           </Button>
 
           <Button
-            variant="outline"
             size="sm"
-            className="relative h-9 gap-2 rounded-xl px-3"
+            className="relative h-9 gap-2 rounded-lg px-3.5 font-semibold"
             onClick={() => setIsCartOpen(true)}
             aria-label="Open shopping cart"
           >
             <ShoppingBagIcon className="size-4" />
-            <span className="hidden sm:inline">Cart</span>
+            <span className="hidden sm:inline">Bag</span>
             <span
               className={cn(
-                "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums",
+                "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums",
                 itemCount > 0
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
+                  ? "bg-background text-foreground"
+                  : "bg-primary-foreground/20 text-primary-foreground"
               )}
             >
               {itemCount}
@@ -234,9 +244,9 @@ export function StoreNavbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72 p-0">
               <SheetHeader className="border-b px-5 py-4">
-                <SheetTitle className="flex items-center gap-2 text-base">
-                  <StoreIcon className="size-4 text-primary" />
-                  NovaCommerce
+                <SheetTitle className="flex items-center gap-2.5 text-base font-bold tracking-[0.06em] uppercase">
+                  <BrandMark className="size-7" />
+                  KILN &amp; CO.
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-1 p-4" aria-label="Mobile navigation">

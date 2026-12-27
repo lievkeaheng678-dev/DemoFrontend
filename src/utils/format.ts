@@ -138,11 +138,10 @@ export function getItemMonogram(name: string): string {
 }
 
 const STUDIO_SURFACES = [
-  "from-slate-100 via-zinc-50 to-indigo-100/80 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/70",
-  "from-stone-100 via-neutral-50 to-sky-100/70 dark:from-stone-800/80 dark:via-neutral-900 dark:to-sky-950/60",
-  "from-zinc-100 via-slate-50 to-violet-100/70 dark:from-zinc-800/90 dark:via-slate-900 dark:to-violet-950/60",
-  "from-slate-100 via-gray-50 to-emerald-100/60 dark:from-slate-800/80 dark:via-zinc-900 dark:to-emerald-950/50",
-  "from-neutral-100 via-slate-50 to-amber-100/60 dark:from-neutral-800/80 dark:via-slate-900 dark:to-amber-950/40",
+  "from-[#F7F1E5] via-[#FBF7F0] to-[#EFE4D2] dark:from-[#26201B] dark:via-[#1E1A16] dark:to-[#2D221A]",
+  "from-[#F4ECE0] via-[#FAF6EE] to-[#EDE0CC] dark:from-[#241E19] dark:via-[#1C1815] dark:to-[#2B2018]",
+  "from-[#F8F3EA] via-[#FBF8F2] to-[#EEDEC9] dark:from-[#251F1A] dark:via-[#1D1916] dark:to-[#2E2219]",
+  "from-[#F5EFE4] via-[#FBF7F0] to-[#EAE0D0] dark:from-[#221D19] dark:via-[#1B1714] dark:to-[#282019]",
 ]
 
 export function getStudioSurface(id: number | string): string {

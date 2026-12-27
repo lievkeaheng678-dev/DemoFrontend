@@ -143,35 +143,37 @@ export default function ShopPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-          Product Catalog
+      <div className="mb-8 flex flex-col gap-2 border-b border-foreground/12 pb-6">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
+          KILN &amp; CO. Shelf
         </p>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Shop All Products</h1>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Shop All Goods
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Live products from your connected inventory API
-              {pagination ? ` · ${pagination.total} total items` : ""}.
+              Live shelf quantities and pricing
+              {pagination ? ` · ${pagination.total} total SKUs` : ""}.
             </p>
           </div>
           <Button
             variant="outline"
             size="sm"
-            className="self-start rounded-xl sm:self-auto"
+            className="self-start rounded-lg sm:self-auto"
             onClick={() => itemsQuery.refetch()}
             disabled={itemsQuery.isFetching}
           >
             <RefreshCwIcon
               className={cn("size-3.5", itemsQuery.isFetching && "animate-spin")}
             />
-            Refresh
+            Refresh Stock
           </Button>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="mb-6 space-y-4 rounded-2xl border bg-card p-4">
+      <div className="mb-6 space-y-4 rounded-xl border border-foreground/15 bg-card p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
