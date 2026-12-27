@@ -104,7 +104,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (capped) {
           toast.warning(`Maximum available stock (${stock}) reached for ${item.ItemName}`)
         } else {
-          toast.success(`Added ${item.ItemName} to cart`)
+          toast.success(`Added ${item.ItemName} to bag`)
         }
       }
 

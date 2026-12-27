@@ -15,7 +15,54 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 })
 
-export const LOW_STOCK_THRESHOLD = 20
+export const LOW_STOCK_THRESHOLD = 4
+
+export function getStorefrontDescription(item: Item): string {
+  const raw = (item.Description ?? "").trim()
+  const nameLower = item.ItemName.toLowerCase()
+  const rawLower = raw.toLowerCase()
+
+  const isPlaceholder =
+    !raw ||
+    rawLower.includes("assignment") ||
+    rawLower.includes("project for") ||
+    rawLower.includes("test") ||
+    rawLower.includes("demo")
+
+  if (!isPlaceholder) {
+    return raw
+  }
+
+  if (nameLower.includes("airpod") || nameLower.includes("earbud")) {
+    return "Active Noise Cancellation · USB-C Charging Case"
+  }
+  if (nameLower.includes("headphone") || nameLower.includes("headset")) {
+    return "Studio Acoustic Drivers · All-Day Comfort"
+  }
+  if (nameLower.includes("watch")) {
+    return "Precision Movement · Everyday Water Resistance"
+  }
+  if (nameLower.includes("keyboard")) {
+    return "Tactile Mechanical Switches · Wireless & USB-C"
+  }
+  if (nameLower.includes("mouse")) {
+    return "Ergonomic Contour · Precision Optical Sensor"
+  }
+  if (nameLower.includes("laptop") || nameLower.includes("macbook")) {
+    return "All-Day Battery · Retina Display Performance"
+  }
+  if (nameLower.includes("phone") || nameLower.includes("iphone")) {
+    return "Unlocked Dual-SIM · Fast USB-C Charging"
+  }
+  if (nameLower.includes("coffee") || nameLower.includes("mug") || nameLower.includes("tumbler")) {
+    return "Double-Wall Insulated · Matte Ceramic Finish"
+  }
+  if (nameLower.includes("bag") || nameLower.includes("backpack")) {
+    return "Weather-Resistant Canvas · Padded Sleeve"
+  }
+
+  return "Ready on the shelf for counter pickup or dispatch."
+}
 
 export function formatCurrency(value: number | string | undefined | null): string {
   const num = Number(value ?? 0)

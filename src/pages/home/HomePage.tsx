@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   ArrowRightIcon,
@@ -7,6 +7,8 @@ import {
   CheckIcon,
   LayoutGridIcon,
   MapPinIcon,
+  MinusIcon,
+  PlusIcon,
   RefreshCwIcon,
   ShoppingBagIcon,
   TagIcon,
@@ -25,6 +27,7 @@ import {
   getItemCategory,
   getItemPrice,
   getItemStock,
+  getStorefrontDescription,
   LOW_STOCK_THRESHOLD,
 } from "@/utils/format"
 
@@ -56,6 +59,19 @@ export default function HomePage() {
   const itemsQuery = useItems("", 1, 24)
   const { addItem, getItemQuantity } = useCart()
   const [spotlightIndex, setSpotlightIndex] = useState(0)
+  const [spotlightQty, setSpotlightQty] = useState(1)
+  const [justAdded, setJustAdded] = useState(false)
+
+  useEffect(() => {
+    setSpotlightQty(1)
+    setJustAdded(false)
+  }, [spotlightIndex])
+
+  useEffect(() => {
+    if (!justAdded) return
+    const timer = window.setTimeout(() => setJustAdded(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [justAdded])
 
   const serverItems = itemsQuery.data?.data
   const totalCount = itemsQuery.data?.pagination?.total ?? (serverItems?.length ?? 0)
@@ -155,6 +171,15 @@ export default function HomePage() {
 
   const spotlightStock = selectedSpotlight ? getItemStock(selectedSpotlight) : 0
   const spotlightInCart = selectedSpotlight ? getItemQuantity(selectedSpotlight.ItemId) : 0
+  const maxAddable = Math.max(0, spotlightStock - spotlightInCart)
+  const allInStock = totalCount > 0 && inStockCount === totalCount
+
+  const handleSpotlightAdd = () => {
+    if (!selectedSpotlight || maxAddable <= 0) return
+    addItem(selectedSpotlight, Math.min(spotlightQty, maxAddable))
+    setJustAdded(true)
+    setSpotlightQty(1)
+  }
 
   return (
     <div className="flex flex-col">
@@ -162,7 +187,7 @@ export default function HomePage() {
       <section className="bg-paper-grid relative border-b border-foreground/12">
         <div className="mx-auto grid w-full max-w-[1360px] items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
           {/* Left: Clear visual hierarchy & standout Burnt Orange CTA */}
-          <div className="space-y-7 lg:col-span-6">
+          <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2.5 rounded-full border border-foreground/15 bg-card px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-foreground uppercase">
               <span className="size-2 rounded-full bg-primary" />
               <span>KILN &amp; CO. · Live Shelf Inventory</span>
@@ -179,7 +204,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <Button
                 size="lg"
                 className="h-12 rounded-xl border border-foreground/20 px-7 text-sm font-bold tracking-wide shadow-[3px_3px_0px_0px_var(--foreground)] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_0px_var(--foreground)]"
@@ -189,42 +214,49 @@ export default function HomePage() {
                 Shop the Catalog
                 <ArrowRightIcon className="size-4" />
               </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-12 rounded-xl border-foreground/25 bg-card px-6 text-sm font-semibold text-foreground"
-                render={<Link to="/pos" />}
+              <Link
+                to="/orders"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
-                Open Counter POS
+                Track an order
                 <ArrowUpRightIcon className="size-4" />
-              </Button>
+              </Link>
             </div>
 
-            {/* Crisp counter ledger */}
-            <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-foreground/12 pt-6">
+            {/* Tightened counter ledger */}
+            <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-foreground/12 pt-5">
               <div>
                 <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
-                  Catalog SKUs
+                  Availability
                 </dt>
-                <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
-                  {itemsQuery.isLoading ? "—" : totalCount}
+                <dd className="mt-1 text-xl font-bold tracking-tight tabular-nums text-foreground sm:text-2xl">
+                  {itemsQuery.isLoading ? "—" : `${inStockCount} / ${totalCount}`}
                 </dd>
-              </div>
-              <div className="border-l border-foreground/12 pl-4">
-                <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
-                  In Stock
-                </dt>
-                <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
-                  {itemsQuery.isLoading ? "—" : inStockCount}
-                </dd>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {allInStock ? "All items available" : "Ready on shelf"}
+                </p>
               </div>
               <div className="border-l border-foreground/12 pl-4">
                 <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
                   Dispatch
                 </dt>
-                <dd className="mt-1 text-2xl font-bold tracking-tight text-primary">
+                <dd className="mt-1 text-xl font-bold tracking-tight text-primary sm:text-2xl">
                   Same-Day
                 </dd>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Walk-in or local
+                </p>
+              </div>
+              <div className="border-l border-foreground/12 pl-4">
+                <dt className="text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
+                  Counter
+                </dt>
+                <dd className="mt-1 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  Siem Reap
+                </dd>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Svay DangKum
+                </p>
               </div>
             </dl>
           </div>
@@ -234,12 +266,12 @@ export default function HomePage() {
             <div className="overflow-hidden rounded-2xl border border-foreground/15 bg-card shadow-[6px_6px_0px_0px_var(--foreground)]">
               {/* Top specimen bar */}
               <div className="flex items-center justify-between border-b border-foreground/12 bg-secondary/70 px-4 py-3 sm:px-5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold tracking-[0.14em] text-foreground uppercase">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold tracking-[0.12em] text-foreground uppercase">
                     On the Counter Now
                   </span>
                   {selectedSpotlight && (
-                    <span className="rounded bg-foreground px-1.5 py-0.5 font-mono text-[10px] font-semibold text-background">
+                    <span className="rounded-md bg-foreground px-2 py-0.5 font-mono text-xs font-semibold text-background">
                       SKU #{String(selectedSpotlight.ItemId)}
                     </span>
                   )}
@@ -275,7 +307,7 @@ export default function HomePage() {
                   <div className="grid gap-5 sm:grid-cols-12">
                     <Link
                       to={`/products/${selectedSpotlight.ItemId}`}
-                      className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-foreground/12 sm:col-span-6 sm:aspect-auto sm:min-h-56"
+                      className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-foreground/12 sm:col-span-6 sm:aspect-auto sm:min-h-60"
                     >
                       <ProductVisual
                         item={selectedSpotlight}
@@ -283,7 +315,7 @@ export default function HomePage() {
                       />
                     </Link>
 
-                    <div className="flex flex-col justify-between gap-4 sm:col-span-6">
+                    <div className="flex flex-col justify-between gap-3 sm:col-span-6">
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
@@ -299,14 +331,13 @@ export default function HomePage() {
                           {selectedSpotlight.ItemName}
                         </Link>
 
-                        <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                          {selectedSpotlight.Description ||
-                            "In-stock counter item ready for immediate bag reservation or POS checkout."}
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                          {getStorefrontDescription(selectedSpotlight)}
                         </p>
                       </div>
 
-                      <div className="space-y-3 border-t border-foreground/10 pt-3">
-                        <div className="flex items-baseline justify-between">
+                      <div className="border-t border-foreground/12">
+                        <div className="flex items-baseline justify-between py-3.5">
                           <span className="text-xs font-medium text-muted-foreground">
                             Unit Price
                           </span>
@@ -315,18 +346,45 @@ export default function HomePage() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-[1fr_auto] gap-2">
+                        <div className="flex items-center gap-2">
+                          {/* Compact quantity stepper */}
+                          <div className="flex h-10 items-center rounded-lg border border-foreground/20 bg-background">
+                            <button
+                              type="button"
+                              aria-label="Decrease quantity"
+                              disabled={spotlightQty <= 1 || maxAddable <= 0}
+                              onClick={() => setSpotlightQty((q) => Math.max(1, q - 1))}
+                              className="flex h-full w-8 items-center justify-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                            >
+                              <MinusIcon className="size-3.5" />
+                            </button>
+                            <span className="w-7 text-center text-xs font-bold tabular-nums">
+                              {spotlightQty}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Increase quantity"
+                              disabled={spotlightQty >= maxAddable || maxAddable <= 0}
+                              onClick={() =>
+                                setSpotlightQty((q) => Math.min(maxAddable, q + 1))
+                              }
+                              className="flex h-full w-8 items-center justify-center text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                            >
+                              <PlusIcon className="size-3.5" />
+                            </button>
+                          </div>
+
                           <Button
-                            className="h-10 rounded-lg font-semibold"
-                            disabled={spotlightStock <= 0 || spotlightInCart >= spotlightStock}
-                            onClick={() =>
-                              addItem(selectedSpotlight, 1, { openDrawer: true })
-                            }
+                            className="h-10 flex-1 rounded-lg font-semibold"
+                            disabled={spotlightStock <= 0 || maxAddable <= 0}
+                            onClick={handleSpotlightAdd}
                           >
-                            {spotlightInCart > 0 ? (
+                            {spotlightStock <= 0 ? (
+                              "Out of Stock"
+                            ) : justAdded ? (
                               <>
                                 <CheckIcon className="size-4" />
-                                In Bag ({spotlightInCart})
+                                Added ✓
                               </>
                             ) : (
                               <>
@@ -334,13 +392,6 @@ export default function HomePage() {
                                 Add to Bag
                               </>
                             )}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="h-10 rounded-lg px-3 text-xs font-semibold"
-                            render={<Link to={`/products/${selectedSpotlight.ItemId}`} />}
-                          >
-                            Specs
                           </Button>
                         </div>
                       </div>
@@ -356,18 +407,19 @@ export default function HomePage() {
                           <button
                             key={String(item.ItemId)}
                             type="button"
+                            aria-pressed={isSelected}
                             onClick={() => setSpotlightIndex(idx)}
                             className={cn(
-                              "flex flex-col rounded-lg border px-3 py-2 text-left transition-all",
+                              "flex flex-col rounded-lg border px-3 py-2 text-left transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                               isSelected
-                                ? "border-foreground bg-foreground text-background"
-                                : "border-foreground/12 bg-background/70 text-foreground hover:border-primary/60"
+                                ? "border-foreground bg-foreground text-background shadow-xs"
+                                : "border-foreground/15 bg-background/70 text-foreground hover:border-foreground/35 hover:bg-secondary/80"
                             )}
                           >
                             <span
                               className={cn(
-                                "font-mono text-[10px] font-semibold uppercase",
-                                isSelected ? "text-primary" : "text-muted-foreground"
+                                "font-mono text-xs font-bold tabular-nums",
+                                isSelected ? "text-[#fdba74]" : "text-muted-foreground"
                               )}
                             >
                               0{idx + 1} · {formatCurrency(getItemPrice(item))}

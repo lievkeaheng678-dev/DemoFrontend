@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import {
   BoxesIcon,
@@ -47,6 +47,11 @@ export default function ShopPage() {
   const initialCategory = searchParams.get("category") || "All"
 
   const [searchInput, setSearchInput] = useState(searchParams.get("q") || "")
+  const urlQuery = searchParams.get("q") || ""
+  useEffect(() => {
+    setSearchInput(urlQuery)
+    setPage(1)
+  }, [urlQuery])
   const [filter, setFilter] = useState<StockFilter>(
     FILTER_CHIPS.some((c) => c.id === initialFilter) ? initialFilter : "all"
   )

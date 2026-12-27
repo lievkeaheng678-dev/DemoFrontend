@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { EyeIcon, ShoppingBagIcon, CheckIcon } from "lucide-react"
+import { CheckIcon, EyeIcon, ShoppingBagIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ProductVisual } from "@/components/products/ProductVisual"
@@ -11,6 +12,7 @@ import {
   getItemCategory,
   getItemPrice,
   getItemStock,
+  getStorefrontDescription,
 } from "@/utils/format"
 
 interface ProductCardProps {
@@ -20,11 +22,23 @@ interface ProductCardProps {
 
 export function ProductCard({ item, badgeLabel }: ProductCardProps) {
   const { addItem, getItemQuantity } = useCart()
+  const [justAdded, setJustAdded] = useState(false)
   const stock = getItemStock(item)
   const price = getItemPrice(item)
   const category = getItemCategory(item)
   const inCartQty = getItemQuantity(item.ItemId)
   const isOutOfStock = stock <= 0
+
+  useEffect(() => {
+    if (!justAdded) return
+    const timer = window.setTimeout(() => setJustAdded(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [justAdded])
+
+  const handleAdd = () => {
+    addItem(item, 1)
+    setJustAdded(true)
+  }
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-foreground/15 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:shadow-[4px_4px_0px_0px_var(--foreground)]">
@@ -62,7 +76,7 @@ export function ProductCard({ item, badgeLabel }: ProductCardProps) {
               {item.ItemName}
             </Link>
             <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-muted-foreground">
-              {item.Description || "In-stock counter item ready for pickup or dispatch."}
+              {getStorefrontDescription(item)}
             </p>
           </div>
         </div>
@@ -79,9 +93,16 @@ export function ProductCard({ item, badgeLabel }: ProductCardProps) {
             size="sm"
             className="h-9 rounded-lg font-semibold"
             disabled={isOutOfStock || inCartQty >= stock}
-            onClick={() => addItem(item, 1)}
+            onClick={handleAdd}
           >
-            {inCartQty > 0 ? (
+            {isOutOfStock ? (
+              "Out of Stock"
+            ) : justAdded ? (
+              <>
+                <CheckIcon className="size-3.5" />
+                Added ✓
+              </>
+            ) : inCartQty > 0 ? (
               <>
                 <CheckIcon className="size-3.5" />
                 In Bag ({inCartQty})

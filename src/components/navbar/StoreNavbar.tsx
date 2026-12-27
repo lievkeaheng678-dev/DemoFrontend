@@ -8,13 +8,16 @@ import {
   MoonIcon,
   PackageIcon,
   ReceiptTextIcon,
+  SearchIcon,
   ShoppingBagIcon,
   SunIcon,
+  TerminalIcon,
   UserIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { BrandMark } from "@/components/brand/BrandMark"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -25,6 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import {
   Sheet,
   SheetContent,
@@ -32,23 +36,20 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { BrandMark } from "@/components/brand/BrandMark"
 import { useTheme } from "@/components/theme-provider"
 import { useCart } from "@/hooks/useCart"
 import { getInitials } from "@/utils/format"
 import { getAccessToken, getTokenUser, removeAccessToken } from "@/utils/tokenStorage"
 
 const navItems = [
-  { label: "Home", to: "/", end: true },
-  { label: "Shop", to: "/shop" },
+  { label: "Catalog", to: "/shop" },
   { label: "Categories", to: "/#categories" },
-  { label: "POS Order", to: "/pos" },
-  { label: "About", to: "/#about" },
-  { label: "Contact", to: "/#contact" },
+  { label: "Orders", to: "/orders" },
 ]
 
 export function StoreNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [navSearch, setNavSearch] = useState("")
   const { itemCount, setIsCartOpen } = useCart()
   const { resolvedTheme, toggleTheme } = useTheme()
   const navigate = useNavigate()
@@ -64,37 +65,35 @@ export function StoreNavbar() {
     navigate("/", { replace: true })
   }
 
-  return (
-    <header className="sticky top-0 z-40 border-b border-foreground/12 bg-background/92 backdrop-blur-md">
-      {/* Editorial store strip */}
-      <div className="border-b border-foreground/10 bg-foreground text-background">
-        <div className="mx-auto flex h-7 w-full max-w-[1360px] items-center justify-between px-4 text-[10px] font-medium tracking-[0.14em] uppercase sm:px-6 lg:px-8">
-          <span className="flex items-center gap-2">
-            <span className="inline-block size-1.5 rounded-full bg-primary" />
-            Live Counter Stock &amp; Direct Dispatch
-          </span>
-          <span className="hidden text-background/75 sm:inline">
-            Svay DangKum · Siem Reap
-          </span>
-        </div>
-      </div>
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const query = navSearch.trim()
+    setMobileOpen(false)
+    if (query) {
+      navigate(`/shop?q=${encodeURIComponent(query)}`)
+    } else {
+      navigate("/shop")
+    }
+  }
 
+  return (
+    <header className="sticky top-0 z-40 border-b border-foreground/12 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link to="/" className="group flex shrink-0 items-center gap-3">
-          <BrandMark className="transition-transform duration-200 group-hover:scale-[1.03]" />
+        <Link to="/" className="group flex shrink-0 items-center gap-2.5">
+          <BrandMark className="size-8 transition-transform duration-200 group-hover:scale-[1.03]" />
           <div className="flex flex-col">
-            <span className="text-base font-bold leading-none tracking-[0.06em] text-foreground uppercase">
+            <span className="text-sm font-bold leading-none tracking-[0.06em] text-foreground uppercase sm:text-base">
               KILN &amp; CO.
             </span>
-            <span className="mt-1 hidden text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase sm:block">
-              Goods &amp; Counter POS
+            <span className="mt-0.5 hidden text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase sm:block">
+              Siem Reap Store
             </span>
           </div>
         </Link>
 
         {/* Desktop navigation */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
           {navItems.map((item) => {
             if (item.to.includes("#")) {
               return (
@@ -111,7 +110,6 @@ export function StoreNavbar() {
               <NavLink
                 key={item.label}
                 to={item.to}
-                end={item.end}
                 className={({ isActive }) =>
                   cn(
                     "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/70 hover:text-foreground",
@@ -127,12 +125,40 @@ export function StoreNavbar() {
           })}
         </nav>
 
+        {/* Compact Search */}
+        <form
+          onSubmit={handleSearchSubmit}
+          className="relative hidden max-w-xs flex-1 lg:block"
+          role="search"
+        >
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={navSearch}
+            onChange={(e) => setNavSearch(e.target.value)}
+            placeholder="Search goods..."
+            aria-label="Search catalog"
+            className="h-9 rounded-lg border-foreground/15 bg-card pr-3 pl-8 text-xs placeholder:text-muted-foreground"
+          />
+        </form>
+
         {/* Right actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Subtle staff POS link */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
+            title="Staff Counter POS Terminal"
+            render={<Link to="/pos" />}
+          >
+            <TerminalIcon className="size-3.5" />
+            <span className="hidden xl:inline">POS</span>
+          </Button>
+
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-lg text-muted-foreground hover:text-foreground"
+            className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
@@ -148,10 +174,10 @@ export function StoreNavbar() {
             size="sm"
             className="relative h-9 gap-2 rounded-lg px-3.5 font-semibold"
             onClick={() => setIsCartOpen(true)}
-            aria-label="Open shopping cart"
+            aria-label="Open shopping bag"
           >
             <ShoppingBagIcon className="size-4" />
-            <span className="hidden sm:inline">Bag</span>
+            <span>Bag</span>
             <span
               className={cn(
                 "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums",
@@ -170,12 +196,12 @@ export function StoreNavbar() {
                 render={
                   <Button
                     variant="ghost"
-                    className="h-9 gap-2 rounded-xl px-2"
+                    className="h-9 gap-2 rounded-lg px-2"
                     aria-label="User menu"
                   />
                 }
               >
-                <Avatar className="size-7 border">
+                <Avatar className="size-7 border border-foreground/15">
                   <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
                     {getInitials(user.name)}
                   </AvatarFallback>
@@ -219,11 +245,12 @@ export function StoreNavbar() {
             </DropdownMenu>
           ) : (
             <Button
+              variant="outline"
               size="sm"
-              className="hidden h-9 rounded-xl px-3.5 sm:inline-flex"
+              className="hidden h-9 rounded-lg px-3 sm:inline-flex"
               render={<Link to="/login" />}
             >
-              <UserIcon className="size-4" />
+              <UserIcon className="size-3.5" />
               Sign in
             </Button>
           )}
@@ -235,7 +262,7 @@ export function StoreNavbar() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-xl lg:hidden"
+                  className="rounded-lg md:hidden"
                   aria-label="Open menu"
                 />
               }
@@ -249,73 +276,92 @@ export function StoreNavbar() {
                   KILN &amp; CO.
                 </SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-1 p-4" aria-label="Mobile navigation">
-                {navItems.map((item) => {
-                  if (item.to.includes("#")) {
+              <div className="p-4">
+                <form onSubmit={handleSearchSubmit} className="relative mb-4">
+                  <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={navSearch}
+                    onChange={(e) => setNavSearch(e.target.value)}
+                    placeholder="Search goods..."
+                    className="h-9 rounded-lg pl-8 text-xs"
+                  />
+                </form>
+
+                <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+                  {navItems.map((item) => {
+                    if (item.to.includes("#")) {
+                      return (
+                        <a
+                          key={item.label}
+                          href={item.to}
+                          onClick={() => setMobileOpen(false)}
+                          className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {item.label}
+                        </a>
+                      )
+                    }
                     return (
-                      <a
+                      <NavLink
                         key={item.label}
-                        href={item.to}
+                        to={item.to}
                         onClick={() => setMobileOpen(false)}
-                        className="rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        className={({ isActive }) =>
+                          cn(
+                            "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
+                            isActive
+                              ? "bg-muted text-foreground"
+                              : "text-muted-foreground"
+                          )
+                        }
                       >
                         {item.label}
-                      </a>
+                      </NavLink>
                     )
-                  }
-                  return (
-                    <NavLink
-                      key={item.label}
-                      to={item.to}
-                      end={item.end}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
-                          isActive
-                            ? "bg-muted text-foreground"
-                            : "text-muted-foreground"
-                        )
-                      }
-                    >
-                      {item.label}
-                    </NavLink>
-                  )
-                })}
-                <div className="my-2 border-t" />
-                {user ? (
-                  <>
-                    <Link
-                      to="/admin"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <LayoutDashboardIcon className="size-4" />
-                      Admin Console
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileOpen(false)
-                        handleLogout()
-                      }}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
-                    >
-                      <LogOutIcon className="size-4" />
-                      Sign out
-                    </button>
-                  </>
-                ) : (
-                  <Button
-                    className="mt-1 w-full rounded-xl"
+                  })}
+                  <Link
+                    to="/pos"
                     onClick={() => setMobileOpen(false)}
-                    render={<Link to="/login" />}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
-                    <UserIcon className="size-4" />
-                    Sign in
-                  </Button>
-                )}
-              </nav>
+                    <TerminalIcon className="size-4" />
+                    Staff Counter POS
+                  </Link>
+                  <div className="my-2 border-t" />
+                  {user ? (
+                    <>
+                      <Link
+                        to="/admin"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <LayoutDashboardIcon className="size-4" />
+                        Admin Console
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileOpen(false)
+                          handleLogout()
+                        }}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+                      >
+                        <LogOutIcon className="size-4" />
+                        Sign out
+                      </button>
+                    </>
+                  ) : (
+                    <Button
+                      className="mt-1 w-full rounded-lg"
+                      onClick={() => setMobileOpen(false)}
+                      render={<Link to="/login" />}
+                    >
+                      <UserIcon className="size-4" />
+                      Sign in
+                    </Button>
+                  )}
+                </nav>
+              </div>
             </SheetContent>
           </Sheet>
         </div>

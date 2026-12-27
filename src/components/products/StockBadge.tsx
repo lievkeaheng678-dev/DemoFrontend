@@ -15,7 +15,13 @@ export function StockBadge({
 }: StockBadgeProps) {
   if (quantity <= 0) {
     return (
-      <Badge variant="destructive" className={cn("font-medium", className)}>
+      <Badge
+        variant="secondary"
+        className={cn(
+          "border-red-500/20 bg-muted font-medium text-red-700/80 dark:text-red-300/80",
+          className
+        )}
+      >
         Out of stock
       </Badge>
     )
@@ -26,7 +32,7 @@ export function StockBadge({
       <Badge
         variant="secondary"
         className={cn(
-          "border-amber-500/25 bg-amber-500/10 font-medium text-amber-700 dark:text-amber-300",
+          "border-amber-600/30 bg-amber-500/15 font-medium text-amber-800 dark:text-amber-300",
           className
         )}
       >
@@ -39,7 +45,7 @@ export function StockBadge({
     <Badge
       variant="secondary"
       className={cn(
-        "border-emerald-500/25 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-300",
+        "border-emerald-600/25 bg-emerald-500/10 font-medium text-emerald-800 dark:text-emerald-300",
         className
       )}
     >
