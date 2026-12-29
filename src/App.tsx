@@ -38,7 +38,7 @@ function App() {
         <CartProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Storefront & Customer Ordering */}
+           
               <Route element={<StorefrontLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/shop" element={<ShopPage />} />
@@ -47,17 +47,15 @@ function App() {
                 <Route path="/orders/:id" element={<OrderDetailsPage />} />
               </Route>
 
-              {/* Dedicated POS Ordering View (no footer for tighter workspace) */}
+          
               <Route element={<StorefrontLayout hideFooter />}>
                 <Route path="/pos" element={<PosOrderingPage />} />
               </Route>
 
-              {/* Auth */}
               <Route element={<PublicOnlyRoute />}>
                 <Route path="/login" element={<LoginPage />} />
               </Route>
 
-              {/* Protected Admin Management Console (unchanged) */}
               <Route element={<ProtectedRoute />}>
                 <Route path="/admin" element={<MainLayout />}>
                   <Route index element={<Home />} />
